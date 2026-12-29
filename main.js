@@ -2,7 +2,7 @@
   // 문의를 받을 주소. server/Code.gs를 Google Apps Script 웹 앱으로 배포한 뒤 그 주소를 넣습니다.
   // 예: 'https://script.google.com/macros/s/.../exec'
   // 비워 두면 방문자의 메일 앱을 열고, 파일 첨부 칸은 숨깁니다(메일 앱에는 파일을 넘길 수 없음).
-  const FORM_ENDPOINT = '';
+  const FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycby3TEwyFPsYoEJC2DD5zfTjN0zRvxk5kswFnnK5XnaB23fE9wHPKvkS7mby7rieQ53D_A/exec';
   const EMAIL = 'pellongmate@pellongmate.kr';
   const PHONE = '010-8854-7836';
 
