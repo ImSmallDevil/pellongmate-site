@@ -42,7 +42,6 @@
       <p>펠롱메이트는 웹페이지와 앱을 개발하고, 완성한 뒤의 유지보수까지 맡는 회사입니다.</p>
       <div class="actions">
         <a class="btn" href="#contact">견적 문의하기</a>
-        <a class="tel" href="tel:010-8854-7836">010-8854-7836</a>
       </div>
     </div>
 
@@ -175,11 +174,18 @@
         </div>
       </fieldset>
       <div class="field"><label for="message">문의내용</label><textarea id="message" name="message" rows="5" maxlength="1000" required aria-describedby="message-e" placeholder="예: 회사 소개 홈페이지를 만들고 싶습니다. 비용과 기간이 궁금합니다."></textarea><p class="err" id="message-e"></p></div>
+      <div class="field" id="attach" hidden>
+        <p class="file-title" id="files-t">파일 첨부 (선택)</p>
+        <label class="file"><input id="files" type="file" multiple aria-describedby="files-h files-e" accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.txt,.csv,.zip"><span>파일 선택</span></label>
+        <p class="hint" id="files-h">이미지, PDF, 한글, 오피스, ZIP 파일을 5개까지, 합계 10MB까지 보낼 수 있습니다.</p>
+        <ul id="file-list" aria-label="첨부한 파일"></ul>
+        <p class="err" id="files-e" role="alert"></p>
+      </div>
       <input class="trap" type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="field">
         <label class="check"><input id="agree" name="agree" type="checkbox" value="동의" required aria-describedby="agree-e"><span>개인정보 수집·이용에 동의합니다 (필수)</span></label>
         <p class="err" id="agree-e"></p>
-        <details><summary>수집 내용 보기</summary><p>수집 항목: 이름, 전화번호, 문의내용<br>이용 목적: 문의 확인과 상담, 견적 안내<br>보유 기간: 상담 종료 후 3개월, 이후 삭제<br>동의하지 않으셔도 되며, 이 경우 전화로 문의하실 수 있습니다.</p></details>
+        <details><summary>수집 내용 보기</summary><p>수집 항목: 이름, 전화번호, 문의내용<span class="live" hidden>, 첨부파일(선택)</span><br>이용 목적: 문의 확인과 상담, 견적 안내<br>보유 기간: 상담 종료 후 3개월, 이후 삭제<br><span class="live" hidden>처리 위탁: Google LLC (문의 접수와 메일 발송, 해외 서버에서 처리될 수 있음)<br></span>동의하지 않으셔도 되며, 이 경우 전화로 문의하실 수 있습니다.</p></details>
       </div>
       <button class="btn" id="send" type="submit">문의 보내기</button>
       <div id="status" role="status"></div>

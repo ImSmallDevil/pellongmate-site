@@ -1,7 +1,7 @@
 {
-  // 문의를 받을 주소. Formspree 같은 폼 서비스의 주소를 넣으면 홈페이지에서 바로 전송됩니다.
-  // 예: 'https://formspree.io/f/abcdwxyz'
-  // 비워 두면 방문자의 메일 앱을 열어 내용을 채워 줍니다.
+  // 문의를 받을 주소. server/Code.gs를 Google Apps Script 웹 앱으로 배포한 뒤 그 주소를 넣습니다.
+  // 예: 'https://script.google.com/macros/s/.../exec'
+  // 비워 두면 방문자의 메일 앱을 열고, 파일 첨부 칸은 숨깁니다(메일 앱에는 파일을 넘길 수 없음).
   const FORM_ENDPOINT = '';
   const EMAIL = 'pellongmate@pellongmate.kr';
   const PHONE = '010-8854-7836';
@@ -10,6 +10,54 @@
   const form = $('form'), send = $('send'), status = $('status'), copy = $('copy');
   const sendLabel = FORM_ENDPOINT ? '문의 보내기' : '메일로 문의 보내기';
   send.textContent = sendLabel;
+
+  // 아래 제한은 server/Code.gs에도 같은 값으로 있습니다.
+  const MAX_FILES = 5, MAX_BYTES = 10 * 1024 * 1024;
+  const ALLOWED = $('files').accept.split(',');
+  let files = [];
+  if (FORM_ENDPOINT) {
+    $('attach').hidden = false;
+    for (const el of document.querySelectorAll('.live')) el.hidden = false;
+  }
+  const size = n => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))}KB` : `${(n / 1024 / 1024).toFixed(1)}MB`;
+  const showFiles = () => {
+    $('file-list').replaceChildren(...files.map(file => {
+      const li = document.createElement('li'), name = document.createElement('span'), remove = document.createElement('button');
+      name.textContent = `${file.name} (${size(file.size)})`;
+      remove.type = 'button';
+      remove.textContent = '삭제';
+      remove.setAttribute('aria-label', `${file.name} 삭제`);
+      remove.addEventListener('click', () => {
+        files = files.filter(f => f !== file);
+        $('files-e').textContent = '';
+        showFiles();
+        $('files').focus();
+      });
+      li.append(name, remove);
+      return li;
+    }));
+  };
+  $('files').addEventListener('change', e => {
+    const problems = new Set();
+    for (const file of e.target.files) {
+      const ext = '.' + file.name.split('.').pop().toLowerCase();
+      if (files.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified)) continue;
+      if (!ALLOWED.includes(ext)) problems.add(`${file.name}: 첨부할 수 없는 형식입니다.`);
+      else if (!file.size) problems.add(`${file.name}: 빈 파일입니다.`);
+      else if (files.length >= MAX_FILES) problems.add(`파일은 ${MAX_FILES}개까지 첨부할 수 있습니다.`);
+      else if (files.reduce((sum, f) => sum + f.size, file.size) > MAX_BYTES) problems.add(`${file.name}: 합계 10MB를 넘어 첨부하지 못했습니다.`);
+      else files.push(file);
+    }
+    e.target.value = '';
+    $('files-e').textContent = [...problems].join(' ');
+    showFiles();
+  });
+  const encode = file => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, type: file.type, data: reader.result.split(',')[1] });
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 
   $('motion').addEventListener('click', e => {
     const paused = $('scene').classList.toggle('paused');
@@ -62,10 +110,14 @@
     send.disabled = true;
     send.textContent = '보내는 중';
     try {
-      data.set('_subject', subject);
-      const res = await fetch(FORM_ENDPOINT, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error(res.status);
+      // 문자열로 보내면 text/plain이 되어 Apps Script가 지원하지 않는 사전 요청(CORS preflight)이 생기지 않습니다.
+      const body = JSON.stringify({ ...Object.fromEntries(data), files: await Promise.all(files.map(encode)) });
+      const res = await fetch(FORM_ENDPOINT, { method: 'POST', body });
+      if (!res.ok || !(await res.json()).ok) throw new Error('접수 실패');
       form.reset();
+      files = [];
+      $('files-e').textContent = '';
+      showFiles();
       status.textContent = '문의가 접수되었습니다. 남겨 주신 번호로 연락드리겠습니다.';
     } catch {
       status.textContent = `문의를 보내지 못했습니다. 잠시 후 다시 시도하거나 ${PHONE}으로 전화해 주세요.`;
