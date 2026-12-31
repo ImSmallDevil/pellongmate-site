@@ -11,7 +11,10 @@
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const { sin, cos, PI, min, max, hypot, abs } = Math;
     const rgb = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-    const INK = rgb('#0b2a50'), BLUE = rgb('#2d8ff1'), DEEP = rgb('#0b5cb8'), SKY = rgb('#8cc6fa'), PALE = rgb('#dcebfb'), WHITE = [1, 1, 1];
+    const INK = rgb('#0b2a50'), PALE = rgb('#eef4fb'), GLASS = rgb('#c4e0fd'), VIOLET = rgb('#7c4dff'), WHITE = [1, 1, 1];
+    // 웹페이지, 윈도우 앱, 모바일 앱의 색: [진한 색, 화면 안에서 쓰는 옅은 색]
+    const THEME = [['#ff6b4a', '#ffd3c7'], ['#ffb81f', '#ffe7ae'], ['#12bf8f', '#b5efdc']];
+    const [CORAL, YELLOW, MINT] = THEME.map(([c]) => rgb(c));
 
     // 행렬(열 우선)
     const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
@@ -70,7 +73,8 @@
         if(mode==2){ float a = .93; vec3 c = pow(color*(.92-.1*n.y+.08*d), vec3(.4545)); o = vec4(min(c,1.)*a, a); return; }
         if(mode==3){ // 유리처럼 비치는 구름 앞면
           float a = clamp(.1 + .75*f + .22*max(n.y,0.)*d, 0., .95);
-          vec3 c = pow(mix(color, vec3(1.), .35*max(n.y,0.)+.45*f), vec3(.4545));
+          vec3 rim = mix(vec3(1.,.55,.62), vec3(.45,1.,.82), smoothstep(-.8,.8,n.x)); rim = mix(rim, vec3(1.,.93,.7), max(n.y,0.)*.7);
+          vec3 c = pow(mix(color, rim, .25*max(n.y,0.)+.7*f), vec3(.4545));
           float hi = sp*.8; o = vec4(c*a+hi, min(1.,a+hi)); return;
         }
         if(mode==1){ // 켜졌다 꺼지는 화면
@@ -139,7 +143,7 @@
     };
     const pipe = (pts, r) => grid(16, pts.length - 1, (u, v) => {
       const i = Math.round(v * (pts.length - 1)), t = unit(sub(pts[min(i + 1, pts.length - 1)], pts[max(i - 1, 0)]));
-      const side = [t[1], -t[0], 0], a = u * 2 * PI, n = [side[0] * cos(a), side[1] * cos(a), sin(a)];
+      const side = [t[1], -t[0], 0], a = u * 2 * PI, n = [side[0] * cos(a), side[1] * cos(a), -sin(a)];
       return [pts[i].map((x, k) => x + n[k] * r), n];
     });
     const spark = (() => {
@@ -175,7 +179,7 @@
       [-.62, 2.28, .1], [.14, 2.5, -.15], [.92, 2.28, .1],
       [-1.55, 1.3, .1], [-.42, 1.5, .4], [.7, 1.5, .4], [1.72, 1.3, .1],
       [-.66, .5, .1], [.22, .5, .1], [1.1, .5, .1],
-    ].map((p, i) => ({ p, out: i > 6, r: i > 6 ? .19 : .125, a: i > 6 ? .04 : .13, s: i * 2.4 }));
+    ].map((p, i) => ({ p, c: [CORAL, VIOLET, MINT, YELLOW, MINT, CORAL, VIOLET, CORAL, YELLOW, MINT][i], r: i > 6 ? .19 : .125, a: i > 6 ? .04 : .13, s: i * 2.4 }));
     const nodeAt = (n, t) => [n.p[0] + n.a * (sin(t * 1.05 + n.s) + .45 * sin(t * 1.9 + n.s * 2.1)), n.p[1] + n.a * (cos(t * .85 + n.s * 1.7) + .45 * sin(t * 1.6 + n.s)), n.p[2]];
     const links = [];
     for (let i = 0; i < 3; i++) for (let j = 3; j < 7; j++) links.push([i, j]);
@@ -183,14 +187,16 @@
 
     const FLOOR = -2.72;
     const wires = [
-      [[-.66, .5, .1], [-.66, -.3, .1], [-.96, -.62, .1], [-2.15, -.62, .1], [-2.15, -1.3, .1]],
+      [[-.66, .5, .1], [-.66, -.3, .1], [-.96, -.62, .1], [-2.15, -.62, .1], [-2.15, -1.2, .1]],
       [[.22, .5, .1], [.22, -.8, .1]],
-      [[1.1, .5, .1], [1.1, -.22, .1], [1.36, -.48, .1], [2.42, -.48, .1], [2.42, -.85, .1]],
+      [[1.1, .5, .1], [1.1, -.22, .1], [1.36, -.48, .1], [2.42, -.48, .1], [2.42, -.79, .1]],
     ].map(p => bend(p, .16));
     const routes = [[0, 3, 7], [1, 4, 8], [2, 6, 9]];
 
     // 화면 그림은 평면 SVG에서 해당 부분만 잘라 쓴다
-    const screenTex = (group, [x, y, w, h], done) => {
+    const screenTex = (id, [x, y, w, h], done) => {
+      const [accent, tint] = THEME[id];
+      const art = svg.querySelector(`.device.d${id + 1}`).innerHTML.replaceAll('#2d8ff1', accent).replaceAll('#7dbcf7', tint).replaceAll('#bcdcfb', tint);
       const tex = gl.createTexture(), img = new Image();
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([220, 235, 251, 255]));
@@ -205,13 +211,13 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
         done();
       };
-      img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${x} ${y} ${w} ${h}">${svg.querySelector(group).innerHTML}</svg>`);
+      img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${x} ${y} ${w} ${h}">${art}</svg>`);
       return tex;
     };
     const redraw = () => { if (still) draw(5); };
-    const web = screenTex('.device.d1', [29, 431, 162, 108], () => redraw());
-    const win = screenTex('.device.d2', [241, 413, 208, 132], () => redraw());
-    const app = screenTex('.device.d3', [511, 412, 90, 179], () => redraw());
+    const web = screenTex(0, [29, 431, 162, 108], () => redraw());
+    const win = screenTex(1, [241, 413, 208, 132], () => redraw());
+    const app = screenTex(2, [511, 412, 90, 179], () => redraw());
 
     // 물건 배치: { 도형, 자리, 색 } 또는 화면이면 { tex, id }
     const solid = [];
@@ -219,19 +225,19 @@
     const laptop = mul(move(-2.15, FLOOR, .32), rotY(.2)), lid = all(laptop, move(0, .1, 0), rotX(-.2));
     put(slab(2.16, 1.34, .1, .1, .045), all(laptop, move(0, .055, .68), rotX(-PI / 2)), PALE);
     const key = slab(.135, .1, .03, .025, .012);
-    for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) put(key, all(laptop, move((c - 5) * .168, .112, .2 + r * .135), rotX(-PI / 2)), SKY);
-    put(slab(.62, .34, .015, .04, .006), all(laptop, move(0, .108, 1.03), rotX(-PI / 2)), SKY);
-    put(slab(2.12, 1.45, .09, .1, .04), mul(lid, move(0, .73, 0)), INK);
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 11; c++) put(key, all(laptop, move((c - 5) * .168, .112, .2 + r * .135), rotX(-PI / 2)), CORAL);
+    put(slab(.62, .34, .015, .04, .006), all(laptop, move(0, .108, 1.03), rotX(-PI / 2)), rgb(THEME[0][1]));
+    put(slab(2.12, 1.45, .09, .1, .04), mul(lid, move(0, .73, 0)), CORAL);
     put(sheet(1.98, 1.32, .04), mul(lid, move(0, .73, .047)), WHITE, { tex: web, id: 0 });
     const monitor = move(.22, 0, .05);
-    put(slab(2.42, 1.62, .17, .11, .06), mul(monitor, move(0, -1.55, 0)), INK);
+    put(slab(2.42, 1.62, .17, .11, .06), mul(monitor, move(0, -1.55, 0)), YELLOW);
     put(sheet(2.27, 1.44, .04), mul(monitor, move(0, -1.55, .087)), WHITE, { tex: win, id: 1 });
-    put(slab(.42, .7, .1, .06, .04), mul(monitor, move(0, -2.36, -.12)), SKY);
+    put(slab(.42, .7, .1, .06, .04), mul(monitor, move(0, -2.36, -.12)), YELLOW);
     put(slab(1.15, .72, .08, .3, .035), all(monitor, move(0, FLOOR + .045, 0), rotX(-PI / 2)), PALE);
     const phone = all(move(2.42, FLOOR + .97, .1), rotY(-.24));
-    put(slab(1.05, 1.94, .15, .2, .06), phone, INK);
+    put(slab(1.05, 1.94, .15, .2, .06), phone, MINT);
     put(sheet(.93, 1.82, .14), mul(phone, move(0, 0, .077)), WHITE, { tex: app, id: 2 });
-    wires.forEach(w => put(pipe(w, .085), move(0, 0, 0), SKY));
+    wires.forEach((w, i) => put(pipe(w, .085), move(0, 0, 0), [CORAL, YELLOW, MINT][i]));
     const stars = [[2.55, 2.55, .1, .34], [-2.35, 2.35, 0, .19], [2.98, 1.35, .3, .13]];
     const ground = sheet(9, 9, .1), groundAt = mul(move(0, FLOOR, 0), rotX(-PI / 2));
 
@@ -316,23 +322,23 @@
         if (o.tex) { gl.bindTexture(gl.TEXTURE_2D, o.tex); render(o.m, o.at, o.color, 1, still ? 1 : lit[o.id]); }
         else render(o.m, o.at, o.color);
       }
-      stars.forEach(([x, y, z, s], i) => render(spark, all(move(x, y + .06 * sin(t * 1.1 + i * 2), z), rotY(sin(t * .7 + i * 2) * .7), scale(s)), WHITE, 0, .35));
+      stars.forEach(([x, y, z, s], i) => render(spark, all(move(x, y + .06 * sin(t * 1.1 + i * 2), z), rotY(sin(t * .7 + i * 2) * .7), scale(s)), [YELLOW, WHITE, rgb('#ff9ab0')][i], 0, .15));
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       render(ground, groundAt, INK, 4);
       gl.cullFace(gl.FRONT);
-      render(cloud, move(0, 0, 0), SKY, 2);
+      render(cloud, move(0, 0, 0), GLASS, 2);
       gl.cullFace(gl.BACK);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
       // 구름 뒷벽을 그린 뒤 안쪽의 신경망을 그린다
-      wires.forEach((w, i) => render(solid[solid.length - 3 + i].m, move(0, 0, 0), SKY));
-      for (const [a, b] of links) render(rod, between(now[a], now[b], .02), BLUE);
-      nodes.forEach((n, i) => render(ball, mul(move(...now[i]), scale(n.r * (1 + .35 * flash[i]))), DEEP, 0, flash[i]));
+      wires.forEach((w, i) => render(solid[solid.length - 3 + i].m, move(0, 0, 0), [CORAL, YELLOW, MINT][i]));
+      for (const [a, b] of links) render(rod, between(now[a], now[b], .02), nodes[a].c);
+      nodes.forEach((n, i) => render(ball, mul(move(...now[i]), scale(n.r * (1 + .35 * flash[i]))), n.c, 0, flash[i]));
       if (!still) for (const [p, r] of dots) render(ball, mul(move(...p), scale(r)), WHITE, 0, 1);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
-      render(cloud, move(0, 0, 0), SKY, 3);
+      render(cloud, move(0, 0, 0), GLASS, 3);
       gl.depthMask(true);
 
       for (const el of labels) {
