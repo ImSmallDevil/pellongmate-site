@@ -64,6 +64,40 @@
     e.currentTarget.textContent = paused ? '움직임 다시 켜기' : '움직임 멈추기';
   });
 
+  // AI 활용 예시: 탭을 고르면 신호가 지나간 뒤 결과가 나타난다
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const panelOf = tab => $(tab.getAttribute('aria-controls'));
+  const play = panel => {
+    panel.classList.remove('play');
+    void panel.offsetWidth;
+    panel.classList.add('play');
+  };
+  const select = tab => {
+    for (const t of tabs) {
+      t.setAttribute('aria-selected', String(t === tab));
+      t.tabIndex = t === tab ? 0 : -1;
+      panelOf(t).hidden = t !== tab;
+    }
+    play(panelOf(tab));
+  };
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    seen.disconnect();
+    play(panelOf(tabs.find(t => t.tabIndex === 0)));
+  }, { threshold: .4 });
+  seen.observe(document.querySelector('.stage'));
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', e => {
+      const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const next = tabs.at(to % tabs.length);
+      next.focus();
+      select(next);
+    });
+  });
+
   const rules = {
     name: el => el.value.trim() ? '' : '이름을 입력해 주세요.',
     phone: el => {
